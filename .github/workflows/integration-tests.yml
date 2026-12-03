@@ -1,7 +1,7 @@
 name: Practice 6
 on:
   push:
-    branches: 
+    branches:
     - '**'
   workflow_dispatch:
 

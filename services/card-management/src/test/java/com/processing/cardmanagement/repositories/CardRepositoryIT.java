@@ -42,7 +42,7 @@ class CardRepositoryIT {
     @Autowired private CardRepository cards;
 
     @Autowired private TransactionTemplate tx;
-    
+
     @Autowired private JdbcTemplate jdbc;
 
     @BeforeEach

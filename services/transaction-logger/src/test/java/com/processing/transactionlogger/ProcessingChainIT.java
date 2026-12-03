@@ -45,13 +45,13 @@ class ProcessingChainIT {
     private static final Network NETWORK = Network.newNetwork();
 
     private static final String QUEUE = "transaction-log";
-    
+
     private static final String DLQ = "transaction-log-dlq";
-    
+
     private static final BigDecimal AMOUNT = BigDecimal.valueOf(125);
-    
+
     private static final ConditionFactory DELIVERY = await().atMost(Duration.ofSeconds(5)).pollInterval(Duration.ofMillis(100));
-    
+
     private static final String BROKER_PASSWORD = UUID.randomUUID().toString();
 
     @Container
@@ -87,13 +87,13 @@ class ProcessingChainIT {
     private final RestClient http = RestClient.create();
 
     private JdbcTemplate db;
-    
+
     private CachingConnectionFactory connection;
-    
+
     private RabbitTemplate rabbit;
-    
+
     private RabbitAdmin admin;
-    
+
     private final String stan = Integer.toString(ThreadLocalRandom.current().nextInt(100000, 1000000));
 
     private static GenericContainer<?> service(String name) {

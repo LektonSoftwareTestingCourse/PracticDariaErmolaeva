@@ -36,7 +36,7 @@ class LimitUsageRepositoryIT {
     @Autowired private TransactionTemplate tx;
 
     @Autowired private JdbcTemplate jdbc;
-    
+
     private final String pan = "400000" + ThreadLocalRandom.current().nextLong(1_000_000_000L, 10_000_000_000L);
 
     @BeforeEach
