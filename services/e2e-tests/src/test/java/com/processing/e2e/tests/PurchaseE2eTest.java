@@ -24,9 +24,9 @@ public class PurchaseE2eTest {
     private static final String GATEWAY = "http://localhost:" + System.getenv().getOrDefault("GATEWAY_PORT", "8080");
 
     private static final String BIN_LOOKUP = "http://localhost:" + System.getenv().getOrDefault("BIN_LOOKUP_PORT", "8096");
-    
+
     private static final int BALANCE = 10_000;
-    
+
     private static final int PURCHASE = 1_500;
 
     @BeforeClass
