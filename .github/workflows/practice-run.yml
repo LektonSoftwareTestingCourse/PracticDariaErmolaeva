@@ -12,13 +12,14 @@ on:
   workflow_dispatch:
     inputs:
       practice:
-        description: 'Номер практики (1=smoke, 5=e2e, 6=load-smoke)'
+        description: 'Номер практики (1=smoke, 5=e2e, 6=load-smoke, 7=e2e покупки)'
         required: true
         type: choice
         options:
         - '1'
         - '5'
         - '6'
+        - '7'
 
 # Отменяем предыдущие незавершённые прогоны в том же репозитории/ветке.
 concurrency:
@@ -101,7 +102,7 @@ jobs:
       run: docker compose down -v
 
   e2e-tests:
-    if: github.event.inputs.practice == '5'
+    if: inputs.practice == '5' || inputs.practice == '7'
     runs-on: ubuntu-latest
     steps:
     - name: Checkout repository
@@ -153,26 +154,16 @@ jobs:
       env:
         GHCR_USER: ${{ env.GHCR_USER }}
 
-    - name: Start all services
-      run: docker compose up -d
-      env:
-        GHCR_USER: ${{ env.GHCR_USER }}
-
-    - name: Wait for services to be ready
-      run: |
-        echo "Waiting for services to start"
-        for i in {1..60}; do
-          not_ready=$(docker compose ps --format '{{.Health}}' | grep -E 'starting|unhealthy' | wc -l | tr -d ' ')
-          if [ "$not_ready" == "0" ]; then
-            break
-          fi
-          echo "Waiting ($i/60)"
-          sleep 5
-        done
-        sleep 15
+    - name: Start stack and wait for healthy services
+      run: docker compose up -d --wait --wait-timeout 300
 
     - name: Run e2e tests
+      if: inputs.practice == '5'
       run: mvn -f services/pom.xml -pl e2e-tests -am test -DskipE2eTests=false
+
+    - name: Run five practice 7 scenarios
+      if: inputs.practice == '7'
+      run: mvn -B -f services/pom.xml -pl e2e-tests -am test -Dtest=PurchaseE2eTest -Dsurefire.failIfNoSpecifiedTests=false
 
     - name: Show logs on failure
       if: failure()
