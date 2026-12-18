@@ -19,6 +19,7 @@
 
 
     <properties>
+        <allure.adapter>allure-testng</allure.adapter>
         <testng.version>7.10.2</testng.version>
         <rest-assured.version>5.4.0</rest-assured.version>
         <jackson.version>2.17.2</jackson.version>

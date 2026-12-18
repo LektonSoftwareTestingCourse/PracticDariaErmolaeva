@@ -1,0 +1,52 @@
+name: Publish Allure report
+description: Generate an HTML report with history for the current branch and test suite
+inputs:
+  module:
+    description: Maven module containing target/allure-results
+    required: true
+  suite:
+    description: Test suite history identifier
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache/restore@v4
+      with:
+        path: ${{ inputs.module }}/target/site/allure-maven-plugin/history
+        key: allure-v1-${{ inputs.suite }}-${{ github.ref }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          allure-v1-${{ inputs.suite }}-${{ github.ref }}-
+
+    - name: Generate report with previous history
+      shell: bash
+      working-directory: ${{ inputs.module }}
+      run: |
+        results=target/allure-results
+        history=target/site/allure-maven-plugin/history
+        if ! compgen -G "$results/*-result.json" > /dev/null; then
+          echo "::error::No Allure test results in $results"
+          exit 1
+        fi
+        if [[ -d "$history" ]]; then
+          cp -R "$history" "$results/"
+        fi
+        jq -n --arg name "#$GITHUB_RUN_NUMBER (attempt $GITHUB_RUN_ATTEMPT)" \
+          --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+          --argjson order "$GITHUB_RUN_NUMBER" \
+          '{name:"GitHub Actions", type:"github", buildOrder:$order, buildName:$name, reportName:$name, buildUrl:$url}' \
+          > "$results/executor.json"
+        mvn -B -N io.qameta.allure:allure-maven:2.12.0:report
+        test -s target/site/allure-maven-plugin/index.html
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: allure-report
+        path: ${{ inputs.module }}/target/site/allure-maven-plugin/
+        if-no-files-found: error
+        retention-days: 30
+        overwrite: true
+
+    - uses: actions/cache/save@v4
+      with:
+        path: ${{ inputs.module }}/target/site/allure-maven-plugin/history
+        key: allure-v1-${{ inputs.suite }}-${{ github.ref }}-${{ github.run_id }}-${{ github.run_attempt }}

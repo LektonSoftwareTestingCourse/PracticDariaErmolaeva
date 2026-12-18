@@ -13,6 +13,7 @@ name: CI Pipeline
 # PR — только для инфраструктурных изменений от преподавателей в эталонном репозитории.
 
 on:
+  workflow_dispatch:
   push:
     branches:
     - '**'
@@ -81,11 +82,21 @@ jobs:
 
         mvn -B -f services/pom.xml -P common,api-tests test
 
+    - name: Upload API test results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: allure-results-api
+        path: services/api-tests/target/allure-results/
+        overwrite: true
+        retention-days: 1
+
   java-services:
     runs-on: ubuntu-latest
     needs: [ base-lint, build-common ]
 
     strategy:
+      fail-fast: false
       matrix:
         service: [ gateway, switch, authorization, card-management, terminal-simulator, merchant-acquirer, transaction-logger ]
 
@@ -120,6 +131,37 @@ jobs:
         name: jacoco-report-${{ matrix.service }}
         path: services/${{ matrix.service }}/target/site/jacoco/
         if-no-files-found: ignore
+
+    - name: Upload service test results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: allure-results-${{ matrix.service }}
+        path: services/${{ matrix.service }}/target/allure-results/
+        overwrite: true
+        if-no-files-found: ignore
+        retention-days: 1
+
+  allure-report:
+    needs: [build-common, java-services]
+    if: ${{ !cancelled() && needs.build-common.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: temurin
+        cache: maven
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: allure-results-*
+        path: services/target/allure-results
+        merge-multiple: true
+    - uses: ./.github/actions/allure-report
+      with:
+        module: services
+        suite: java-api
 
   frontend-dashboard:
     runs-on: ubuntu-latest
