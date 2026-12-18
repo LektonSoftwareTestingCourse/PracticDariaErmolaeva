@@ -165,6 +165,13 @@ jobs:
       if: inputs.practice == '7'
       run: mvn -B -f services/pom.xml -pl e2e-tests -am test -Dtest=PurchaseE2eTest -Dsurefire.failIfNoSpecifiedTests=false
 
+    - name: Publish E2E Allure report
+      if: ${{ !cancelled() && hashFiles('services/e2e-tests/target/allure-results/*-result.json') != '' }}
+      uses: ./.github/actions/allure-report
+      with:
+        module: services/e2e-tests
+        suite: e2e-practice-${{ inputs.practice }}
+
     - name: Show logs on failure
       if: failure()
       run: docker compose logs --tail=100
